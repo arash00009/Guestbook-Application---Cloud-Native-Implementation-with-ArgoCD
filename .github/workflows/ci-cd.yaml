@@ -4,6 +4,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 env:
   IMAGE_REGISTRY: quay.io
 
@@ -27,13 +30,13 @@ jobs:
 
       - name: Build app container
         run: |
-          docker build -f backend/Containerfile -t quay.io/arashrahimi/arashr-backend:latest ./backend
+          docker build -f backend/Containerfile -t quay.io/arashrahimi/arashr-backend:latest -t quay.io/arashrahimi/arashr-backend:${{ github.sha }} ./backend
 
       - name: Build frontend container
         run: |
-          docker build -f frontend/Containerfile -t quay.io/arashrahimi/arashr-frontend:latest ./frontend
+          docker build -f frontend/Containerfile -t quay.io/arashrahimi/arashr-frontend:latest -t quay.io/arashrahimi/arashr-frontend:${{ github.sha }} ./frontend
 
       - name: Push containers
         run: |
-          docker push quay.io/arashrahimi/arashr-backend:latest
-          docker push quay.io/arashrahimi/arashr-frontend:latest
+          docker push --all-tags quay.io/arashrahimi/arashr-backend
+          docker push --all-tags quay.io/arashrahimi/arashr-frontend

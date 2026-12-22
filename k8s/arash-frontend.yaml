@@ -14,10 +14,16 @@ spec:
     spec:
       containers:
         - name: arash-frontend
-          image: quay.io/arashrahimi/arashr:frontend
+          image: quay.io/arashrahimi/arashr-frontend:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
           resources:
             requests:
               cpu: 100m
@@ -39,3 +45,17 @@ spec:
       port: 8080
       targetPort: 8080
       protocol: TCP
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: arash-frontend
+spec:
+  to:
+    kind: Service
+    name: arash-frontend
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

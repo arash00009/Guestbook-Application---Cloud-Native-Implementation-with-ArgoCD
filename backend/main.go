@@ -34,8 +34,8 @@ func main() {
 	// Initiera databas
 	dbHost := getEnv("DB_HOST", "localhost")
 	dbPort := getEnv("DB_PORT", "5432")
-	dbUser := getEnv("DB_USER", "guestbook")
-	dbPass := getEnv("DB_PASSWORD", "password")
+	dbUser := mustEnv("DB_USER")
+	dbPass := mustEnv("DB_PASSWORD")
 	dbName := getEnv("DB_NAME", "guestbook")
 	
 	dsn := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
@@ -162,7 +162,8 @@ func (app *App) getEntriesHandler(w http.ResponseWriter, r *http.Request) {
 		LIMIT 100
 	`)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		log.Println("Databasfel:", err)
+		http.Error(w, "Internt fel", http.StatusInternalServerError)
 		return
 	}
 	defer rows.Close()
@@ -208,7 +209,8 @@ func (app *App) createEntryHandler(w http.ResponseWriter, r *http.Request) {
 	`, entry.Name, entry.Message).Scan(&entry.ID, &entry.CreatedAt)
 	
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		log.Println("Databasfel:", err)
+		http.Error(w, "Internt fel", http.StatusInternalServerError)
 		return
 	}
 	
@@ -268,4 +270,14 @@ func getEnv(key, defaultValue string) string {
 		return value
 	}
 	return defaultValue
+}
+
+// mustEnv stoppar appen vid start om en obligatorisk variabel saknas,
+// i stället för att falla tillbaka på ett känt standardlösenord.
+func mustEnv(key string) string {
+	value := os.Getenv(key)
+	if value == "" {
+		log.Fatalf("Miljövariabeln %s saknas", key)
+	}
+	return value
 }

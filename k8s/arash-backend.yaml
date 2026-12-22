@@ -55,7 +55,7 @@ spec:
                   key: db-name
           volumeMounts:
             - name: arash-postgres-data
-              mountPath: /var/lib/postgresql/data
+              mountPath: /var/lib/pgsql/data
       volumes:
         - name: arash-postgres-data
           persistentVolumeClaim:
@@ -116,7 +116,7 @@ spec:
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: redis-password
+                  name: arash-redis-password
                   key: password
           volumeMounts:
             - name: arash-redis-data
@@ -155,10 +155,21 @@ spec:
     spec:
       containers:
         - name: arash-backend
-          image: quay.io/arashrahimi/arashr:backend
+          image: quay.io/arashrahimi/arashr-backend:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 20
           resources:
             requests:
               cpu: 100m
@@ -172,6 +183,21 @@ spec:
                 configMapKeyRef:
                   name: arash-db-config
                   key: db-host
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: arash-db-config
+                  key: db-name
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: arash-db-password
+                  key: username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: arash-db-password
+                  key: password
             - name: REDIS_HOST
               valueFrom:
                 configMapKeyRef:
